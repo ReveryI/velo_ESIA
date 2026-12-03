@@ -1,7 +1,19 @@
 """ Objets métier (Station, StationStatus, Snapshot, Period, etc.) """
 
+import requests
+from typing import Any
+
 class RequestError(Exception):
     pass
+
+def get_stations():
+    r = requests.get("https://media.ilevia.fr/opendata/station_information.json")
+    if r.status_code == 200:
+        return r.json()["data"]["stations"]
+    else:
+        raise RequestError(r.text)
+
+STATIONS = get_stations()
 
 class Station:
     station_id: str
@@ -14,6 +26,7 @@ class Station:
     last_reported: int
     
     def __init__(self, station: dict):
+        self.stations = STATIONS
         self.station_id = station.get("station_id", "")
         self.num_bikes_available = station.get("num_bikes_available", 0)
         self.vehicle_types_available = station.get("vehicle_types_available", [{"count": 0, "vehicle_type_id": ""}])
@@ -22,11 +35,11 @@ class Station:
         self.is_renting = station.get("is_renting", True) # ou False ?
         self.is_returning = station.get("is_returning", False) # ou True ?
         self.last_reported = station.get("last_reported", 0)
-        self.station_name = self.get_station_name()
+        self.name = self.get_station_name()
 
     def __repr__(self):
         return f"Station(\
-station_id={self.station_id!r}, num_bikes_available={self.num_bikes_available}, \
+name={self.name}, station_id={self.station_id!r}, num_bikes_available={self.num_bikes_available}, \
 vehicle_types_available={self.vehicle_types_available}, num_docks_available={self.num_docks_available} \
 is_installed={self.is_installed}, is_renting={self.is_renting}, is_returning={self.is_returning} \
 last_reported={self.last_reported}\
@@ -46,33 +59,66 @@ last_reported={self.last_reported}\
         return stations
     
     def get_station_name(self):
-        r = requests.get("https://media.ilevia.fr/opendata/station_information.json")
-        if requests.status_code == 200:
-            for station in r.json()["data"]["stations"]:
-                if station.get("station_id", "0") == self.station_id:
-                    self.station_name = station.get("station_name", "")
-            else:
-                self.station_name = ""
+        for station in self.stations:
+            if station.get("station_id", "0") == self.station_id:
+                return station.get("name", "")
         else:
-            raise RequestError(r.text)
-
-{'data': {'folder': '/velo_ESIA/'}, 'refresh': {'max_age_days': 7}, 'collect': {'interval_seconds': 120}, 'alerts': {'low_bikes': 2, 'low_docks': 2}, 'dashboard': {'refresh_seconds': 60}, 'logging': None, 'level': 'INFO', 'file': '/velo_ESIA/velo.log'}
+            return ""
 
 class Config:
-    network: dict[str, str]
-    data: dict[str, str]
-    
+    """ Classe pour le fichier YAML. """
     def __init__(self, config: dict):
-        self.network: dict = config.get("network", {})
-        self.data: dict = config.get("data", {})
-        self.refresh: dict = config.get("refresh")
-        collect: dict = config.get("collect")
-        
-        network_name = self.network.get("name", "")
-        network_gbfs_url = self.network.get("gbfs_url", "")
+        self._network: dict = config.get("network", {})
+        self._data: dict = config.get("data", {})
+        self._refresh: dict = config.get("refresh")
+        self._collect: dict = config.get("collect")
+        self._alerts: dict = config.get("alerts")
+        self._dashboard: dict = config.get("dashboard")
+        self.logging = config.get("logging")
+        self.level = config.get("level", "INFO")
+        self.file = config.get("file", "/velo_ESIA/velo.log")
     
+    @property
+    def folder(self):
+        return self._data.get("folder", "/velo_ESIA/")
+        
+    @property
+    def network(self):
+        return self._network.get("name", "")
+    
+    @property
+    def gbfs_url(self):
+        return self._network.get("gbfs_url", "")
+    
+    @property
+    def interval_seconds(self):
+        return self._collect.get("interval_seconds", 120)
+    
+    @property
+    def max_age_days(self):
+        return self._refresh.get("max_age_days", 7)
+    
+    @property
+    def low_bikes(self):
+        return self._alerts.get("low_bikes", 2)
+    
+    @property
+    def low_docks(self):
+        self._alerts.get("low_docks", 2)
+        
+    @property
+    def refresh_seconds(self):
+        return self._dashboard.get("refresh_seconds", 60)
 
-import requests
+    # setters
+    def set_something(self, param, *args, **kwargs) -> Any:
+        ...
+        
+        
+    # Pour modifier le YAML
+    def edit(self, param, *args, **kwargs) -> Any:
+        ...
+
 
 r = requests.get("https://media.ilevia.fr/opendata/station_status.json")
 
