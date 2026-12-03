@@ -9,7 +9,7 @@ from velo_esia.errors import ConfigError
 REQUIRED_FEEDS = {"system_information", "station_information", "vehicle_types"}
 
 
-def run(args) -> None:
+def run(args):
     path = config_path()
     created = args.force or not path.exists()
 

@@ -34,6 +34,20 @@ def main() -> int:
     p.add_argument("--force", action="store_true", help="Écrase la configuration existante")
     p.set_defaults(func=init_cmd.run)
 
+    args = parser.parse_args()
+    
+    try:
+        args.func(args)
+    except VeloError as e:
+        print(f"Erreur : {e}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+    # Pas encore implémenté
+    return
+
     # velo refresh
     p = sub.add_parser("refresh", help="Met à jour les données qui changent rarement")
     p.set_defaults(func=refresh_cmd.run)

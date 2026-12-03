@@ -135,7 +135,4 @@ if r.status_code == 200:
     for station in data["stations"]:
         stations.append(Station(station=station))
 else:
-  print(r.text)
-  
-for s in stations:
-    print(s)
+  raise RequestError(r.text)

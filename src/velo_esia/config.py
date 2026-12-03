@@ -9,6 +9,7 @@ import yaml
 from platformdirs import user_config_dir, user_data_dir
 
 from velo_esia.errors import ConfigError
+from velo_esia.models import Config
 
 APP_NAME = "velo"
 MIN_INTERVAL = 60 # secondes, imposé par le cahier des charges
@@ -27,23 +28,8 @@ DEFAULTS: dict[str, Any] = {
 }
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
-@dataclass(frozen=True)
-class Config:
-    """Configuration validée de l'outil."""
-    network_name: str
-    gbfs_url: str
-    data_folder: Path
-    max_age_days: int
-    collect_interval: int
-    low_bikes: int
-    low_docks: int
-    dashboard_refresh: int
-    log_level: str
-
 def config_path() -> Path:
     """Renvoie le chemin de config.yaml.
-    La variable d'environnement VELO_CONFIG permet de le remplacer
-    (pratique pour les tests).
  """
     env = os.environ.get("VELO_CONFIG")
     if env:
