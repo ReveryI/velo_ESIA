@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 from platformdirs import user_config_dir, user_data_dir
 
-from velo.errors import ConfigError
+from velo_esia.errors import ConfigError
 
 APP_NAME = "velo"
 MIN_INTERVAL = 60 # secondes, imposé par le cahier des charges
