@@ -50,7 +50,7 @@ def config_path() -> Path:
     env = os.environ.get("VELO_CONFIG")
     if env:
         return Path(env)
-    return Path(__file__).parent.parent.parent / "config" / "config.yaml"
+    return Path(__file__).parent.parent / "config" / "config.yaml"
 
 def default_config_dict() -> dict[str, Any]:
     """Renvoie une copie indépendante des valeurs par défaut."""
