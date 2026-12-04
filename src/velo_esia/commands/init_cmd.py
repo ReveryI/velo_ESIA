@@ -59,3 +59,4 @@ def run(args):
         return
 
     print(f"Connexion à V'Lille : OK ({station_count} stations)")
+    
