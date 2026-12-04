@@ -70,13 +70,26 @@ class Config:
     def __init__(self, config: dict):
         self._network: dict = config.get("network", {})
         self._data: dict = config.get("data", {})
-        self._refresh: dict = config.get("refresh")
-        self._collect: dict = config.get("collect")
-        self._alerts: dict = config.get("alerts")
-        self._dashboard: dict = config.get("dashboard")
-        self.logging = config.get("logging")
-        self.level = config.get("level", "INFO")
+        self._refresh: dict = config.get("refresh", {})
+        self._collect: dict = config.get("collect", {})
+        self._alerts: dict = config.get("alerts", {})
+        self._dashboard: dict = config.get("dashboard", {})
+        self.logging = config.get("logging", {})
+        self.level = self.logging.get("level", "INFO")
         self.file = config.get("file", "/velo_ESIA/velo.log")
+        self.data = type("DataConfig", (), {"folder": self.folder})()
+        self.network_config = type("NetworkConfig", (), {
+            "name": self.network_name,
+            "gbfs_url": self.gbfs_url,
+        })()
+
+    @property
+    def network_name(self):
+        return self._network.get("name", "")
+
+    @property
+    def collect_interval(self):
+        return self._collect.get("interval_seconds", 120)
     
     @property
     def folder(self):
@@ -104,7 +117,7 @@ class Config:
     
     @property
     def low_docks(self):
-        self._alerts.get("low_docks", 2)
+        return self._alerts.get("low_docks", 2)
         
     @property
     def refresh_seconds(self):

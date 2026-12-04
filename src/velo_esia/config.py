@@ -54,3 +54,69 @@ def _merge(defaults: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
         else:
             result[key] = value
     return result
+
+
+def pick(option: Any, configured: Any) -> Any:
+    """Retourne l'option CLI si elle est explicitement renseignée."""
+    return configured if option is None else option
+
+
+def _integer_setting(settings: dict[str, Any], section: str, key: str, minimum: int) -> int:
+    value = settings[section][key]
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ConfigError(f"{section}.{key}")
+    return value
+
+
+def _string_setting(settings: dict[str, Any], section: str, key: str) -> str:
+    value = settings[section][key]
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{section}.{key}")
+    return value
+
+
+def load_config(path: Path) -> Config:
+    """Lit, fusionne avec les défauts et valide une configuration."""
+    path = Path(path)
+    if not path.exists():
+        raise ConfigError(f"Configuration absente : executez 'velo init' pour la creer ({path})")
+
+    try:
+        with path.open("r", encoding="utf-8") as file:
+            user = yaml.safe_load(file)
+    except yaml.YAMLError as exc:
+        raise ConfigError(f"YAML invalide dans {path} : {exc}") from exc
+    except OSError as exc:
+        raise ConfigError(f"Impossible de lire la configuration {path} : {exc}") from exc
+
+    if user is None:
+        user = {}
+    if not isinstance(user, dict):
+        raise ConfigError(f"Configuration invalide : racine YAML attendue ({path})")
+
+    settings = _merge(DEFAULTS, user)
+
+    for section in settings:
+        if not isinstance(settings[section], dict):
+            raise ConfigError(f"{section}")
+    for section in ("network", "data", "refresh", "collect", "alerts", "dashboard", "logging"):
+        if not isinstance(settings.get(section), dict):
+            raise ConfigError(f"{section}")
+
+    _string_setting(settings, "network", "name")
+    _string_setting(settings, "network", "gbfs_url")
+    _string_setting(settings, "data", "folder")
+
+    interval = _integer_setting(settings, "collect", "interval_seconds", MIN_INTERVAL)
+    _integer_setting(settings, "refresh", "max_age_days", 0)
+    _integer_setting(settings, "alerts", "low_bikes", 0)
+    _integer_setting(settings, "alerts", "low_docks", 0)
+    _integer_setting(settings, "dashboard", "refresh_seconds", 0)
+
+    level = settings["logging"]["level"]
+    if not isinstance(level, str) or level.upper() not in LOG_LEVELS:
+        raise ConfigError("logging.level")
+
+    settings["collect"]["interval_seconds"] = interval
+    settings["logging"]["level"] = level.upper()
+    return Config(settings)

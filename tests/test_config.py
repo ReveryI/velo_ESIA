@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from velo.config import load_config, pick, write_default_config
-from velo.errors import ConfigError
+from velo_esia.config import load_config, pick, write_default_config
+from velo_esia.errors import ConfigError
 def test_default_config_is_valid(tmp_path: Path) -> None:
     path = tmp_path / "config.yaml"
     write_default_config(path)
