@@ -59,4 +59,5 @@ def run(args):
         return
 
     print(f"Connexion à V'Lille : OK ({station_count} stations)")
-    
+
+    print(Path(__file__).parent.parent.parent / "config" /"config.yaml")
