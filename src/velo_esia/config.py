@@ -1,4 +1,5 @@
-""" Chargement, priorité (CLI > config.yaml > défaut) et validation config.yaml """
+"""Chargement, priorité (CLI > config.yaml > défaut) et validation de config.yaml."""
+
 import copy
 import os
 from dataclasses import dataclass
@@ -9,10 +10,10 @@ import yaml
 from platformdirs import user_config_dir, user_data_dir
 
 from velo_esia.errors import ConfigError
-from velo_esia.models import Config
 
 APP_NAME = "velo"
-MIN_INTERVAL = 60 # secondes, imposé par le cahier des charges
+MIN_INTERVAL = 60  # secondes, imposé par le cahier des charges
+MIN_DASHBOARD_REFRESH = 60
 
 DEFAULTS: dict[str, Any] = {
     "network": {
@@ -28,9 +29,24 @@ DEFAULTS: dict[str, Any] = {
 }
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 
+
+@dataclass(frozen=True)
+class Config:
+    """Réglages validés, lus par toutes les commandes."""
+
+    network_name: str
+    gbfs_url: str
+    folder: Path
+    max_age_days: int
+    collect_interval: int
+    low_bikes: int
+    low_docks: int
+    refresh_seconds: int
+    log_level: str
+
+
 def config_path() -> Path:
-    """Renvoie le chemin de config.yaml.
- """
+    """Renvoie le chemin de config.yaml (variable VELO_CONFIG si définie)."""
     env = os.environ.get("VELO_CONFIG")
     if env:
         return Path(env)
@@ -75,9 +91,9 @@ def _string_setting(settings: dict[str, Any], section: str, key: str) -> str:
     return value
 
 
-def load_config(path: Path) -> Config:
+def load_config(path: Path | None = None) -> Config:
     """Lit, fusionne avec les défauts et valide une configuration."""
-    path = Path(path)
+    path = Path(path) if path else config_path()
     if not path.exists():
         raise ConfigError(f"Configuration absente : executez 'velo init' pour la creer ({path})")
 
@@ -108,15 +124,25 @@ def load_config(path: Path) -> Config:
     _string_setting(settings, "data", "folder")
 
     interval = _integer_setting(settings, "collect", "interval_seconds", MIN_INTERVAL)
-    _integer_setting(settings, "refresh", "max_age_days", 0)
-    _integer_setting(settings, "alerts", "low_bikes", 0)
-    _integer_setting(settings, "alerts", "low_docks", 0)
-    _integer_setting(settings, "dashboard", "refresh_seconds", 0)
+    max_age_days = _integer_setting(settings, "refresh", "max_age_days", 1)
+    low_bikes = _integer_setting(settings, "alerts", "low_bikes", 0)
+    low_docks = _integer_setting(settings, "alerts", "low_docks", 0)
+    refresh_seconds = _integer_setting(
+        settings, "dashboard", "refresh_seconds", MIN_DASHBOARD_REFRESH
+    )
 
     level = settings["logging"]["level"]
     if not isinstance(level, str) or level.upper() not in LOG_LEVELS:
         raise ConfigError("logging.level")
 
-    settings["collect"]["interval_seconds"] = interval
-    settings["logging"]["level"] = level.upper()
-    return Config(settings)
+    return Config(
+        network_name=settings["network"]["name"],
+        gbfs_url=settings["network"]["gbfs_url"],
+        folder=Path(settings["data"]["folder"]).expanduser(),
+        max_age_days=max_age_days,
+        collect_interval=interval,
+        low_bikes=low_bikes,
+        low_docks=low_docks,
+        refresh_seconds=refresh_seconds,
+        log_level=level.upper(),
+    )
