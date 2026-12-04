@@ -3,25 +3,19 @@
 import argparse
 import sys
 
-from .commands import (
-    alerts_cmd,
-    collect_cmd,
-    dashboard_cmd,
-    favorites_cmd,
-    history_cmd,
-    init_cmd,
-    query_cmd,
-    refresh_cmd,
-    station_cmd,
-    status_cmd,
-)
+from .commands import init_cmd, refresh_cmd
 from .errors import VeloError
 
 METRIQUES = ["avg_bikes", "avg_docks", "empty_rate", "full_rate"]
 GROUPES = ["station", "hour", "weekday", "day"]
 
 
-def main() -> int:
+def _pas_encore(args: argparse.Namespace) -> None:
+    """Remplace temporairement une commande dont le run() n'existe pas encore."""
+    raise VeloError(f"La commande « {args.commande} » n'est pas encore implémentée")
+
+
+def main(argv: list[str] | None = None) -> int:
     """Analyse les arguments, lance la commande et renvoie le code de sortie."""
     parser = argparse.ArgumentParser(
         prog="velo",
@@ -34,31 +28,17 @@ def main() -> int:
     p.add_argument("--force", action="store_true", help="Écrase la configuration existante")
     p.set_defaults(func=init_cmd.run)
 
-    args = parser.parse_args()
-    
-    try:
-        args.func(args)
-    except VeloError as e:
-        print(f"Erreur : {e}", file=sys.stderr)
-        return 1
-    except KeyboardInterrupt:
-        return 130
-    return 0
-
-    # Pas encore implémenté
-    return
-
     # velo refresh
     p = sub.add_parser("refresh", help="Met à jour les données qui changent rarement")
     p.set_defaults(func=refresh_cmd.run)
 
     # velo status
     p = sub.add_parser("status", help="Résumé de l'état du réseau en temps réel")
-    p.set_defaults(func=status_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> status_cmd.run
 
     # velo station search <texte> | velo station list
     p = sub.add_parser("station", help="Chercher ou lister les stations")
-    p.set_defaults(func=station_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> station_cmd.run
     station_sub = p.add_subparsers(dest="action", required=True)
     p_search = station_sub.add_parser("search", help="Chercher une station par son nom")
     p_search.add_argument("texte", help="Texte à chercher dans le nom")
@@ -68,18 +48,18 @@ def main() -> int:
     p = sub.add_parser("favorites", help="Afficher, ajouter ou retirer des favoris")
     p.add_argument("action", nargs="?", choices=["add", "remove"])
     p.add_argument("station_id", nargs="?", help="Identifiant de la station")
-    p.set_defaults(func=favorites_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> favorites_cmd.run
 
     # velo alerts [--low-bikes N] [--low-docks N]
     p = sub.add_parser("alerts", help="Stations vides, pleines ou hors service")
     p.add_argument("--low-bikes", type=int, default=None, help="Seuil de vélos (presque vide)")
     p.add_argument("--low-docks", type=int, default=None, help="Seuil de places (presque pleine)")
-    p.set_defaults(func=alerts_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> alerts_cmd.run
 
     # velo dashboard [--refresh SECONDES]
     p = sub.add_parser("dashboard", help="Tableau de bord en temps réel")
     p.add_argument("--refresh", type=int, default=None, help="Secondes entre deux mises à jour")
-    p.set_defaults(func=dashboard_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> dashboard_cmd.run
 
     # velo collect [--interval S] [--duration D | --until "AAAA-MM-JJ HH:MM" | --once]
     p = sub.add_parser("collect", help="Enregistre l'état des stations à intervalle régulier")
@@ -88,13 +68,13 @@ def main() -> int:
     fin.add_argument("--duration", help="Arrêt après une durée (ex : 3h)")
     fin.add_argument("--until", help='Arrêt à une date (ex : "2026-11-20 22:00")')
     fin.add_argument("--once", action="store_true", help="Un seul relevé")
-    p.set_defaults(func=collect_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> collect_cmd.run
 
     # velo history [--from AAAA-MM-JJ] [--to AAAA-MM-JJ]
     p = sub.add_parser("history", help="Périodes et relevés enregistrés")
     p.add_argument("--from", dest="date_debut", help="Date de début (AAAA-MM-JJ)")
     p.add_argument("--to", dest="date_fin", help="Date de fin (AAAA-MM-JJ)")
-    p.set_defaults(func=history_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> history_cmd.run
 
     # velo query --metric M [M ...] [sélection] [--by G] [--top N]
     p = sub.add_parser("query", help="Analyse l'historique enregistré")
@@ -108,9 +88,9 @@ def main() -> int:
     p.add_argument("--station", help="Identifiant d'une station")
     p.add_argument("--by", choices=GROUPES, help="Regrouper les résultats")
     p.add_argument("--top", type=int, help="Garder les N premiers résultats")
-    p.set_defaults(func=query_cmd.run)
+    p.set_defaults(func=_pas_encore)  # -> query_cmd.run
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     try:
         args.func(args)
