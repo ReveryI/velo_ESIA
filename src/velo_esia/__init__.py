@@ -1,5 +1,3 @@
-from . import history_cmd, init_cmd, query_cmd, refresh_cmd, station_cmd, status_cmd
-
 __all__ = [
     "history_cmd",
     "init_cmd",
