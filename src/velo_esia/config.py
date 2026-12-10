@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from platformdirs import user_config_dir, user_data_dir
+from platformdirs import user_data_dir
 
 from velo_esia.errors import ConfigError
 

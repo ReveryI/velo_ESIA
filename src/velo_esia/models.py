@@ -1,9 +1,12 @@
 """Objets métier de l'outil (aucun accès réseau ni disque dans ce module)."""
 
-import requests
-from typing import Any
 from copy import deepcopy
-from config import load_config
+from typing import Any
+
+import requests
+
+from velo_esia.config import load_config
+
 
 class RequestError(Exception):
     pass
@@ -31,13 +34,11 @@ def generate_stations():
 
     data = {}
     stations = []
-    ttl = 0
-    version = "2.3"
 
     if r.status_code == 200:
         raw = r.json()
-        ttl = raw["ttl"]
-        version = raw["version"]
+        raw["ttl"]
+        raw["version"]
         data = raw["data"]
         for station in data["stations"]:
             stations.append(Station(station=station))
@@ -116,8 +117,7 @@ last_reported={self.last_reported}\
         for station in self.stations:
             if station.get("station_id", "0") == self.station_id:
                 return station.get("name", "")
-        else:
-            return ""
+        return ""
 
 class Config:
     """ Classe pour le fichier YAML. """

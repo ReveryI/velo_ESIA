@@ -17,12 +17,12 @@ def load_stations(directory: Path) -> list[dict]:
         with (directory / "station_information.json").open(encoding="utf-8") as file:
             data = json.load(file)["data"]["stations"]
         if not isinstance(data, list):
-            raise ValueError("liste des stations absente")
+            raise TypeError("liste des stations absente")
         stations = []
         for station in data:
             name = station["name"]
             if not isinstance(name, str):
-                raise ValueError("nom de station invalide")
+                raise TypeError("nom de station invalide")
             stations.append(
                 {
                     "station_id": str(station["station_id"]),
