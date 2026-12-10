@@ -3,19 +3,31 @@
 import requests
 from typing import Any
 from copy import deepcopy
+from config import load_config
 
 class RequestError(Exception):
     pass
 
+def get_config_URL():
+    return load_config().gbfs_url
+
+def get_stations_url():
+    r = requests.get(get_config_URL())
+    return r.json()["data"]["en"]["feeds"][0]["url"]
+
+def get_station_status():
+    r = requests.get(get_config_URL())
+    return r.json()["data"]["en"]["feeds"][2]["url"]
+
 def get_stations():
-    r = requests.get("https://media.ilevia.fr/opendata/station_information.json")
+    r = requests.get(get_stations_url())
     if r.status_code == 200:
         return r.json()["data"]["stations"]
     else:
         raise RequestError(r.text)
 
 def generate_stations():
-    r = requests.get("https://media.ilevia.fr/opendata/station_status.json")
+    r = requests.get(get_station_status())
 
     data = {}
     stations = []
