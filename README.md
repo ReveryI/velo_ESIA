@@ -1,4 +1,4 @@
-# Vélo — le réseau V'Lille en ligne de commande
+# Vélo, le réseau V'Lille en ligne de commande
 
 **Vélo** est un outil en ligne de commande écrit en Python qui exploite les données
 ouvertes du réseau de vélos en libre-service **V'Lille** (Métropole Européenne de Lille
@@ -9,10 +9,13 @@ d'être alerté des stations qui posent problème, d'afficher un tableau de bord
 à jour en continu, et d'**enregistrer puis analyser** l'évolution du réseau (le flux GBFS
 ne publie aucun historique : c'est l'outil qui le constitue).
 
-Projet final du module *Langage Interprété* — ISEN Lille, 1ʳᵉ année du cycle ingénieur
-(2026–2027).
+**Auteurs :**
 
-**Auteurs :** _à compléter (noms du groupe)_
+- <span style="font-size: 50px">E</span>dgar
+- <span style="font-size: 50px">S</span>tefen
+- <span style="font-size: 50px">I</span>an
+- <span style="font-size: 50px">A</span>llan (n'a pas pu commit en raison d'erreurs relatives à git, 
+regarder l'historique des commit pour plus d'informations)
 
 ## Sommaire
 
