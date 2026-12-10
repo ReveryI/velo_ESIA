@@ -1,6 +1,5 @@
 """Objets métier de l'outil (aucun accès réseau ni disque à l'import)."""
 
-from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any

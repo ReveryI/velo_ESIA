@@ -1,7 +1,7 @@
 """Rendu terminal Rich, séparé des calculs métier."""
 
-from datetime import datetime
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 
 from rich.console import Console, Group, RenderableType
 from rich.panel import Panel
