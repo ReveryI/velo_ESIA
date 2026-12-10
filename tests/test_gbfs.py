@@ -117,6 +117,43 @@ def test_count_stations_ok(mock_gbfs: dict[str, dict[str, Any]]) -> None:
     assert gbfs.count_stations(feeds) == 3
 
 
+def test_fetch_snapshot_skips_invalid_station_with_warning(
+    mock_gbfs: dict[str, dict[str, Any]], caplog: pytest.LogCaptureFixture
+) -> None:
+    mock_gbfs["https://example.test/station_status.json"] = {
+        "last_updated": 1_700_000_000,
+        "data": {
+            "stations": [
+                {
+                    "station_id": "42",
+                    "num_bikes_available": 3,
+                    "num_docks_available": 4,
+                    "is_installed": 1,
+                    "is_renting": 1,
+                    "is_returning": 1,
+                    "last_reported": 1_700_000_000,
+                },
+                {
+                    "station_id": "43",
+                    "num_bikes_available": 2,
+                    "num_docks_available": 4,
+                    "is_installed": 1,
+                    "is_renting": 1,
+                    "is_returning": 1,
+                },
+            ]
+        },
+    }
+
+    snapshot = gbfs.fetch_snapshot(
+        "https://example.test/gbfs.json", {"42": "Vauban"}
+    )
+
+    assert [station.station_id for station in snapshot.stations] == ["42"]
+    assert snapshot.stations[0].name == "Vauban"
+    assert "Station 43 invalide et ignorée" in caplog.text
+
+
 @pytest.mark.parametrize(
     "bad_feeds",
     [

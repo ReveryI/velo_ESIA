@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from datetime import datetime
+import logging
 
 import requests
 
@@ -9,6 +10,7 @@ from velo_esia.errors import DataError, NetworkError
 from velo_esia.models import Snapshot, Station
 
 STATIC_FEEDS = ("system_information", "station_information", "vehicle_types")
+logger = logging.getLogger(__name__)
 
 
 def get_json(url: str) -> dict:
@@ -69,26 +71,44 @@ def fetch_snapshot(gbfs_url: str, names: Mapping[str, str] | None = None) -> Sna
 
     content = get_json(status_url)
     try:
-        last_updated = datetime.fromtimestamp(content["last_updated"]).astimezone()
+        updated_value = content["last_updated"]
+        if type(updated_value) is not int:
+            raise TypeError("last_updated invalide")
+        last_updated = datetime.fromtimestamp(updated_value).astimezone()
         raw_stations = content["data"]["stations"]
         if not isinstance(raw_stations, list):
             raise TypeError("liste des stations absente")
+    except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
+        raise DataError(f"station_status invalide : {exc}") from exc
 
-        stations = []
-        for raw in raw_stations:
+    stations = []
+    for index, raw in enumerate(raw_stations):
+        identifier = (
+            str(raw.get("station_id", f"ligne {index + 1}"))
+            if isinstance(raw, Mapping)
+            else f"ligne {index + 1}"
+        )
+        try:
+            if not isinstance(raw, Mapping):
+                raise TypeError("objet station invalide")
+            raw_id = raw["station_id"]
+            if raw_id is None or isinstance(raw_id, bool) or not str(raw_id).strip():
+                raise ValueError("identifiant de station invalide")
             bikes = raw["num_bikes_available"]
             docks = raw["num_docks_available"]
             flags = [raw[key] for key in ("is_installed", "is_renting", "is_returning")]
-            reported = datetime.fromtimestamp(raw["last_reported"]).astimezone()
+            reported_value = raw["last_reported"]
             if (
                 type(bikes) is not int
                 or type(docks) is not int
                 or min(bikes, docks) < 0
                 or any(type(flag) not in (int, bool) or flag not in (0, 1) for flag in flags)
-                or not str(raw["station_id"])
+                or type(reported_value) is not int
+                or reported_value < 0
             ):
                 raise ValueError("état de station invalide")
-            station_name = names.get(str(raw["station_id"]), "") if names else ""
+            reported = datetime.fromtimestamp(reported_value).astimezone()
+            station_name = names.get(str(raw_id), "") if names else ""
             stations.append(
                 Station.from_dict(
                     raw,
@@ -97,6 +117,6 @@ def fetch_snapshot(gbfs_url: str, names: Mapping[str, str] | None = None) -> Sna
                     last_reported=reported,
                 )
             )
-        return Snapshot(last_updated, stations)
-    except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
-        raise DataError(f"station_status invalide : {exc}") from exc
+        except (KeyError, TypeError, ValueError, OSError, OverflowError) as exc:
+            logger.warning("Station %s invalide et ignorée : %s", identifier, exc)
+    return Snapshot(last_updated, stations)

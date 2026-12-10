@@ -8,7 +8,6 @@ from pathlib import Path
 
 from velo_esia.config import load_config
 from velo_esia.errors import DataError
-from velo_esia.logging_utils import setup_logging
 from velo_esia.storage import network_dir
 
 from .status_cmd import Snapshot, StationStatus
@@ -118,7 +117,6 @@ def display_periods(
 def run(args: argparse.Namespace) -> None:
     """Affiche les périodes de l'historique dans les dates demandées."""
     config = load_config()
-    setup_logging(config.log_level, config.folder / "velo.log")
     try:
         start = date.fromisoformat(args.date_debut) if args.date_debut else None
         end = date.fromisoformat(args.date_fin) if args.date_fin else None

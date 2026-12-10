@@ -54,6 +54,11 @@ def render_alerts(
     names: Mapping[str, str],
 ) -> RenderableType:
     """Construit le tableau des stations en alerte."""
+    alert_groups = ("inactive", "empty", "full")
+    subtitle = f"Données du {format_datetime(last_updated)}"
+    if not any(alerts.get(key, ()) for key in alert_groups):
+        return Panel(Text("Aucune alerte."), title=f"Alertes {network}", subtitle=subtitle)
+
     sections = [
         _station_table(alerts.get("inactive", ()), names, "Hors service"),
         _station_table(alerts.get("empty", ()), names, "Presque vides"),
@@ -62,8 +67,14 @@ def render_alerts(
     return Panel(
         Group(*sections),
         title=f"Alertes {network}",
-        subtitle=f"Données du {format_datetime(last_updated)}",
+        subtitle=subtitle,
     )
+
+
+def _with_delta(value: object, delta: object) -> str:
+    if isinstance(delta, int):
+        return f"{value} ({delta:+})"
+    return str(value)
 
 
 def render_favorites(rows: Sequence[Mapping[str, object]]) -> RenderableType:
@@ -75,8 +86,8 @@ def render_favorites(rows: Sequence[Mapping[str, object]]) -> RenderableType:
         table.add_row(
             str(row["station_id"]),
             str(row["name"]),
-            str(row["bikes"]),
-            str(row["docks"]),
+            _with_delta(row["bikes"], row.get("delta_bikes")),
+            _with_delta(row["docks"], row.get("delta_docks")),
             str(row["state"]),
         )
     return table

@@ -126,15 +126,39 @@ def append_snapshot(history: Path, snapshot: Snapshot) -> Path:
 
 
 def last_recorded_timestamp(history: Path) -> datetime | None:
-    """Renvoie l'horodatage le plus récent dans les CSV d'historique."""
-    latest = None
+    """Renvoie la dernière date valide, en ignorant les lignes CSV corrompues."""
     try:
-        for path in sorted(history.glob("*.csv")):
-            with path.open(encoding="utf-8", newline="") as file:
-                for row in csv.DictReader(file):
-                    timestamp = datetime.fromisoformat(row["timestamp"])
-                    if latest is None or timestamp > latest:
-                        latest = timestamp
-    except (OSError, csv.Error, KeyError, TypeError, ValueError) as exc:
+        paths = sorted(history.glob("*.csv"), reverse=True)
+        for path in paths:
+            with path.open("rb") as file:
+                file.seek(0, 2)
+                position = file.tell()
+                pending = b""
+                while position:
+                    size = min(position, 8192)
+                    position -= size
+                    file.seek(position)
+                    parts = (file.read(size) + pending).split(b"\n")
+                    pending = parts.pop(0)
+                    for line in reversed(parts):
+                        timestamp = _timestamp_from_csv_line(line)
+                        if timestamp is not None:
+                            return timestamp
+                timestamp = _timestamp_from_csv_line(pending)
+                if timestamp is not None:
+                    return timestamp
+    except OSError as exc:
         raise DataError(f"Impossible de lire le dernier relevé dans {history} : {exc}") from exc
-    return latest
+    return None
+
+
+def _timestamp_from_csv_line(line: bytes) -> datetime | None:
+    """Lit l'horodatage de la première colonne d'une ligne CSV."""
+    try:
+        row = next(csv.reader([line.decode("utf-8", errors="replace")], strict=True))
+        if not row or row[0] == "timestamp":
+            return None
+        timestamp = datetime.fromisoformat(row[0])
+    except (csv.Error, StopIteration, ValueError):
+        return None
+    return timestamp if timestamp.tzinfo is not None else None

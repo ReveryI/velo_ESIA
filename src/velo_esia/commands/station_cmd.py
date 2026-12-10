@@ -7,7 +7,6 @@ from pathlib import Path
 
 from velo_esia.config import load_config
 from velo_esia.errors import DataError
-from velo_esia.logging_utils import setup_logging
 from velo_esia.storage import network_dir
 
 
@@ -67,7 +66,6 @@ def run(args: argparse.Namespace) -> None:
     """Lance la recherche ou affiche toutes les stations."""
     config = load_config()
     directory = network_dir(config.folder, config.network_name)
-    setup_logging(config.log_level, config.folder / "velo.log")
     stations = load_stations(directory)
     if args.action == "search":
         station_search(stations, args.texte)

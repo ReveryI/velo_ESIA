@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from .commands import (
     alerts_cmd,
@@ -15,7 +16,9 @@ from .commands import (
     station_cmd,
     status_cmd,
 )
+from .config import ConfigError, DEFAULTS, load_config
 from .errors import VeloError
+from .logging_utils import setup_logging
 
 METRIQUES = ["avg_bikes", "avg_docks", "empty_rate", "full_rate"]
 GROUPES = ["station", "hour", "weekday", "day"]
@@ -97,6 +100,15 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=query_cmd.run)  # -> query_cmd.run
 
     args = parser.parse_args(argv)
+
+    try:
+        config = load_config()
+        log_level = config.log_level
+        log_file = config.folder / "velo.log"
+    except ConfigError:
+        log_level = DEFAULTS["logging"]["level"]
+        log_file = Path(DEFAULTS["data"]["folder"]) / "velo.log"
+    setup_logging(log_level, log_file)
 
     try:
         args.func(args)
