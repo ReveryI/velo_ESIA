@@ -6,6 +6,7 @@ import pytest
 
 from velo_esia import gbfs
 from velo_esia.cli import main
+from velo_esia.config import DEFAULTS
 
 GBFS = {"data": {"fr": {"feeds": [
     {"name": "system_information", "url": "http://x/system_information.json"},
@@ -27,6 +28,7 @@ def fake_get_json(url: str) -> dict:
 def env(tmp_path, monkeypatch):
     """Config et données dans un dossier temporaire."""
     monkeypatch.setenv("VELO_CONFIG", str(tmp_path / "config.yaml"))
+    monkeypatch.setitem(DEFAULTS["data"], "folder", str(tmp_path / "default_data"))
     return tmp_path
 
 
@@ -85,8 +87,3 @@ def test_refresh_network_error_gives_exit_code_1(env, monkeypatch, capsys):
     write_config(env)
     assert main(["refresh"]) == 1
     assert "Erreur" in capsys.readouterr().err
-
-
-def test_unimplemented_command_is_clean_error(env, capsys):
-    assert main(["status"]) == 1
-    assert "pas encore" in capsys.readouterr().err

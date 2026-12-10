@@ -10,7 +10,6 @@ from pathlib import Path
 from velo_esia import gbfs
 from velo_esia.config import load_config
 from velo_esia.errors import DataError
-from velo_esia.logging_utils import setup_logging
 from velo_esia.storage import network_dir
 
 logger = logging.getLogger(__name__)
@@ -146,7 +145,6 @@ def display_status(network: str, snapshot: Snapshot) -> None:
 def run(args: argparse.Namespace) -> None:
     """Télécharge un relevé récent et affiche l'état du réseau."""
     config = load_config()
-    setup_logging(config.log_level, config.folder / "velo.log")
     directory = network_dir(config.folder, config.network_name)
     check_static_files(directory, config.max_age_days)
     snapshot = get_snapshot(config.gbfs_url)

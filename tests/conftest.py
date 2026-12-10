@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from velo_esia import gbfs
-from velo_esia.config import Config, load_config
+from velo_esia.config import DEFAULTS, Config, load_config
 
 FAKE_GBFS_URL = "https://example.test/gbfs.json"
 
@@ -79,6 +79,7 @@ def mock_gbfs(
 def velo_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Isole VELO_CONFIG dans un dossier temporaire."""
     monkeypatch.setenv("VELO_CONFIG", str(tmp_path / "config.yaml"))
+    monkeypatch.setitem(DEFAULTS["data"], "folder", str(tmp_path / "default_data"))
     return tmp_path
 
 

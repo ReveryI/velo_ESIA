@@ -6,7 +6,6 @@ from datetime import date, datetime, time
 
 from velo_esia.config import load_config
 from velo_esia.errors import DataError
-from velo_esia.logging_utils import setup_logging
 from velo_esia.storage import network_dir
 
 from .history_cmd import display_periods, get_periods, load_history
@@ -197,7 +196,6 @@ def display_results(
 def run(args: argparse.Namespace) -> None:
     """Analyse les relevés sélectionnés et affiche les résultats."""
     config = load_config()
-    setup_logging(config.log_level, config.folder / "velo.log")
     directory = network_dir(config.folder, config.network_name)
     periods = get_periods(load_history(directory), config.collect_interval)
     if args.top is not None and args.top < 1:

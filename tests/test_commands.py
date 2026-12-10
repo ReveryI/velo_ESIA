@@ -8,8 +8,20 @@ from typing import Any
 
 import pytest
 
+from velo_esia import cli
 from velo_esia.cli import main
-from velo_esia.commands import init_cmd, refresh_cmd
+from velo_esia.commands import (
+    alerts_cmd,
+    collect_cmd,
+    dashboard_cmd,
+    favorites_cmd,
+    history_cmd,
+    init_cmd,
+    query_cmd,
+    refresh_cmd,
+    station_cmd,
+    status_cmd,
+)
 from velo_esia.config import Config
 from velo_esia.errors import VeloError
 
@@ -72,7 +84,9 @@ def test_refresh_saves_all_three_static_files(
     assert len(info["data"]["stations"]) == 3
 
 
-def test_keyboard_interrupt_returns_130(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_keyboard_interrupt_returns_130(
+    velo_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def _interrupt(_args: Any) -> None:
         raise KeyboardInterrupt
 
@@ -81,7 +95,7 @@ def test_keyboard_interrupt_returns_130(monkeypatch: pytest.MonkeyPatch) -> None
 
 
 def test_velo_error_returns_1_without_traceback(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    velo_env: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     def _fail(_args: Any) -> None:
         raise VeloError("problème métier simulé")
@@ -93,9 +107,29 @@ def test_velo_error_returns_1_without_traceback(
     assert "Traceback" not in err
 
 
+def test_cli_configures_logging_once_and_creates_log_file(
+    sample_config: Config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = []
+    setup_logging = cli.setup_logging
+
+    def track_setup(level, path):
+        calls.append((level, path))
+        setup_logging(level, path)
+
+    monkeypatch.setattr(cli, "setup_logging", track_setup)
+    monkeypatch.setattr(refresh_cmd, "run", lambda args: None)
+
+    assert main(["refresh"]) == 0
+    assert calls == [(sample_config.log_level, sample_config.folder / "velo.log")]
+    assert (sample_config.folder / "velo.log").is_file()
+
+
 @pytest.mark.parametrize(
     "argv",
     [
+        ["init"],
+        ["refresh"],
         ["status"],
         ["station", "list"],
         ["station", "search", "gare"],
@@ -125,12 +159,29 @@ def test_velo_error_returns_1_without_traceback(
     ],
 )
 def test_cli_accepts_valid_arguments_for_all_commands(
-    argv: list[str], capsys: pytest.CaptureFixture[str]
+    argv: list[str],
+    sample_config: Config,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Vérifie qu'argparse accepte toutes les combinaisons valides du cahier des charges."""
-    # Ces commandes pointent encore vers _pas_encore -> code 1 propre (pas SystemExit(2))
-    assert main(argv) == 1
-    assert "pas encore" in capsys.readouterr().err
+    """Vérifie que chaque commande valide est routée vers son implémentation."""
+    commands = {
+        "alerts": alerts_cmd,
+        "collect": collect_cmd,
+        "dashboard": dashboard_cmd,
+        "favorites": favorites_cmd,
+        "history": history_cmd,
+        "init": init_cmd,
+        "query": query_cmd,
+        "refresh": refresh_cmd,
+        "station": station_cmd,
+        "status": status_cmd,
+    }
+    calls = []
+    monkeypatch.setattr(commands[argv[0]], "run", lambda args: calls.append(args))
+
+    assert main(argv) == 0
+    assert len(calls) == 1
+    assert calls[0].commande == argv[0]
 
 
 @pytest.mark.parametrize(
