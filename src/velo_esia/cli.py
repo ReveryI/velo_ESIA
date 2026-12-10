@@ -3,7 +3,14 @@
 import argparse
 import sys
 
-from .commands import init_cmd, refresh_cmd
+from .commands import (
+    history_cmd,
+    init_cmd,
+    query_cmd,
+    refresh_cmd,
+    station_cmd,
+    status_cmd,
+)
 from .errors import VeloError
 
 METRIQUES = ["avg_bikes", "avg_docks", "empty_rate", "full_rate"]
@@ -34,11 +41,11 @@ def main(argv: list[str] | None = None) -> int:
 
     # velo status
     p = sub.add_parser("status", help="Résumé de l'état du réseau en temps réel")
-    p.set_defaults(func=_pas_encore)  # -> status_cmd.run
+    p.set_defaults(func=status_cmd.run)  # -> status_cmd.run
 
     # velo station search <texte> | velo station list
     p = sub.add_parser("station", help="Chercher ou lister les stations")
-    p.set_defaults(func=_pas_encore)  # -> station_cmd.run
+    p.set_defaults(func=station_cmd.run)  # -> station_cmd.run
     station_sub = p.add_subparsers(dest="action", required=True)
     p_search = station_sub.add_parser("search", help="Chercher une station par son nom")
     p_search.add_argument("texte", help="Texte à chercher dans le nom")
@@ -74,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("history", help="Périodes et relevés enregistrés")
     p.add_argument("--from", dest="date_debut", help="Date de début (AAAA-MM-JJ)")
     p.add_argument("--to", dest="date_fin", help="Date de fin (AAAA-MM-JJ)")
-    p.set_defaults(func=_pas_encore)  # -> history_cmd.run
+    p.set_defaults(func=history_cmd.run)  # -> history_cmd.run
 
     # velo query --metric M [M ...] [sélection] [--by G] [--top N]
     p = sub.add_parser("query", help="Analyse l'historique enregistré")
@@ -88,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--station", help="Identifiant d'une station")
     p.add_argument("--by", choices=GROUPES, help="Regrouper les résultats")
     p.add_argument("--top", type=int, help="Garder les N premiers résultats")
-    p.set_defaults(func=_pas_encore)  # -> query_cmd.run
+    p.set_defaults(func=query_cmd.run)  # -> query_cmd.run
 
     args = parser.parse_args(argv)
 
