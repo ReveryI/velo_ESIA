@@ -22,6 +22,7 @@ from velo_esia.storage import (
     append_snapshot,
     history_dir,
     last_recorded_timestamp,
+    load_station_names,
     network_dir,
 )
 
@@ -91,10 +92,11 @@ def _collect_once(
     last_seen: datetime | None,
     report: _Report,
     once: bool,
+    names: dict[str, str],
 ) -> datetime | None:
     """Télécharge et enregistre un relevé ; renvoie la date du dernier relevé enregistré."""
     try:
-        snapshot = fetch_snapshot(config.gbfs_url)
+        snapshot = fetch_snapshot(config.gbfs_url, names)
     except (NetworkError, DataError) as exc:
         report.errors += 1
         if once:
@@ -137,12 +139,13 @@ def _collect_loop(
     once: bool,
     stop_at: datetime | None,
     report: _Report,
+    names: dict[str, str],
 ) -> None:
     """Boucle de collecte : un relevé au démarrage, puis un toutes les ``interval`` secondes."""
     last_seen = last_recorded_timestamp(history)
     base_mono, base_wall, tick = monotonic(), _now(), 0
     while True:
-        last_seen = _collect_once(config, history, last_seen, report, once)
+        last_seen = _collect_once(config, history, last_seen, report, once, names)
         if once:
             return
         tick += 1
@@ -169,7 +172,9 @@ def run(args: argparse.Namespace) -> None:
         )
     once = bool(args.once)
     stop_at = _stop_time(args, _now())
-    history = history_dir(network_dir(config.folder, config.network_name))
+    directory = network_dir(config.folder, config.network_name)
+    names = load_station_names(directory)
+    history = history_dir(directory)
 
     if once:
         display.say(f"Collecte {config.network_name} : un seul relevé")
@@ -180,7 +185,7 @@ def run(args: argparse.Namespace) -> None:
 
     report = _Report()
     try:
-        _collect_loop(config, history, interval, once, stop_at, report)
+        _collect_loop(config, history, interval, once, stop_at, report, names)
     except KeyboardInterrupt:
         display.say("\nCollecte interrompue (Ctrl+C)")
     finally:

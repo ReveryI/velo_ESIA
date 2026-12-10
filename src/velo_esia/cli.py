@@ -4,6 +4,10 @@ import argparse
 import sys
 
 from .commands import (
+    alerts_cmd,
+    collect_cmd,
+    dashboard_cmd,
+    favorites_cmd,
     history_cmd,
     init_cmd,
     query_cmd,
@@ -15,11 +19,6 @@ from .errors import VeloError
 
 METRIQUES = ["avg_bikes", "avg_docks", "empty_rate", "full_rate"]
 GROUPES = ["station", "hour", "weekday", "day"]
-
-
-def _pas_encore(args: argparse.Namespace) -> None:
-    """Remplace temporairement une commande dont le run() n'existe pas encore."""
-    raise VeloError(f"La commande « {args.commande} » n'est pas encore implémentée")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,18 +54,18 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("favorites", help="Afficher, ajouter ou retirer des favoris")
     p.add_argument("action", nargs="?", choices=["add", "remove"])
     p.add_argument("station_id", nargs="?", help="Identifiant de la station")
-    p.set_defaults(func=_pas_encore)  # -> favorites_cmd.run
+    p.set_defaults(func=favorites_cmd.run)
 
     # velo alerts [--low-bikes N] [--low-docks N]
     p = sub.add_parser("alerts", help="Stations vides, pleines ou hors service")
     p.add_argument("--low-bikes", type=int, default=None, help="Seuil de vélos (presque vide)")
     p.add_argument("--low-docks", type=int, default=None, help="Seuil de places (presque pleine)")
-    p.set_defaults(func=_pas_encore)  # -> alerts_cmd.run
+    p.set_defaults(func=alerts_cmd.run)
 
     # velo dashboard [--refresh SECONDES]
     p = sub.add_parser("dashboard", help="Tableau de bord en temps réel")
     p.add_argument("--refresh", type=int, default=None, help="Secondes entre deux mises à jour")
-    p.set_defaults(func=_pas_encore)  # -> dashboard_cmd.run
+    p.set_defaults(func=dashboard_cmd.run)
 
     # velo collect [--interval S] [--duration D | --until "AAAA-MM-JJ HH:MM" | --once]
     p = sub.add_parser("collect", help="Enregistre l'état des stations à intervalle régulier")
@@ -75,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     fin.add_argument("--duration", help="Arrêt après une durée (ex : 3h)")
     fin.add_argument("--until", help='Arrêt à une date (ex : "2026-11-20 22:00")')
     fin.add_argument("--once", action="store_true", help="Un seul relevé")
-    p.set_defaults(func=_pas_encore)  # -> collect_cmd.run
+    p.set_defaults(func=collect_cmd.run)
 
     # velo history [--from AAAA-MM-JJ] [--to AAAA-MM-JJ]
     p = sub.add_parser("history", help="Périodes et relevés enregistrés")

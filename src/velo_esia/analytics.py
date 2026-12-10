@@ -168,7 +168,7 @@ def favorite_rows(
         rows.append(
             {
                 "station_id": str(station_id_value),
-                "name": names.get(str(station_id_value), ""),
+                "name": names.get(str(station_id_value), str(_value(station, "name", ""))),
                 "bikes": bikes,
                 "docks": docks,
                 "state": station_state(station, low_bikes, low_docks),

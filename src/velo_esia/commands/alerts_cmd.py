@@ -32,7 +32,7 @@ def run(args: argparse.Namespace) -> None:
     low_docks = _threshold("--low-docks", pick(args.low_docks, config.low_docks))
 
     names = load_station_names(network_dir(config.folder, config.network_name))
-    snapshot = fetch_snapshot(config.gbfs_url)
+    snapshot = fetch_snapshot(config.gbfs_url, names)
 
     unknown = unknown_stations((s.station_id for s in snapshot.stations), names)
     if unknown:

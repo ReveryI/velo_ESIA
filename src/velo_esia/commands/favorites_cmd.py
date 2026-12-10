@@ -84,7 +84,7 @@ def show_favorites(config: Config, directory: Path) -> None:
         return
 
     names = load_station_names(directory)
-    snapshot = fetch_snapshot(config.gbfs_url)
+    snapshot = fetch_snapshot(config.gbfs_url, names)
     unknown = unknown_stations(favorites, names)
     if unknown:
         logger.warning(

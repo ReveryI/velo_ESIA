@@ -43,14 +43,16 @@ class _State:
     error: str | None = None
 
 
-def _refresh_state(state: _State, config: Config, directory: Path) -> None:
+def _refresh_state(
+    state: _State, config: Config, directory: Path, names: dict[str, str]
+) -> None:
     """Télécharge un nouveau relevé.
 
     En cas d'erreur, les dernières données sont conservées et l'erreur est
     signalée dans l'en-tête ; seule la toute première lecture échoue pour de bon.
     """
     try:
-        snapshot = fetch_snapshot(config.gbfs_url)
+        snapshot = fetch_snapshot(config.gbfs_url, names)
         favorites = load_favorites(directory)  # relu : un ajout fait ailleurs apparaît
     except (NetworkError, DataError) as exc:
         if state.snapshot is None:
@@ -102,7 +104,7 @@ def run(args: argparse.Namespace) -> None:
     names = load_station_names(directory)
 
     state = _State()
-    _refresh_state(state, config, directory)
+    _refresh_state(state, config, directory, names)
     assert state.snapshot is not None
     unknown = unknown_stations((s.station_id for s in state.snapshot.stations), names)
     if unknown:
@@ -122,6 +124,6 @@ def run(args: argparse.Namespace) -> None:
                     live.update(Group(_header(state, config, remaining), body), refresh=True)
                     sleep(1)
                 live.update(Group(_header(state, config, 0, refreshing=True), body), refresh=True)
-                _refresh_state(state, config, directory)
+                _refresh_state(state, config, directory, names)
     except KeyboardInterrupt:
         display.say("Tableau de bord fermé.")
