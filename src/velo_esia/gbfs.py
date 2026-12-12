@@ -1,8 +1,8 @@
 """Seul module qui utilise requests : téléchargement des flux GBFS."""
 
+import logging
 from collections.abc import Mapping
 from datetime import datetime
-import logging
 
 import requests
 

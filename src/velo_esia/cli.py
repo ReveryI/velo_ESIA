@@ -16,7 +16,7 @@ from .commands import (
     station_cmd,
     status_cmd,
 )
-from .config import ConfigError, DEFAULTS, load_config
+from .config import DEFAULTS, ConfigError, load_config
 from .errors import VeloError
 from .logging_utils import setup_logging
 
